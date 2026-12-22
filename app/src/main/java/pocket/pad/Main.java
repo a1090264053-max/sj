@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.*;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
@@ -67,6 +68,7 @@ public class Main extends Activity {
     void enterPad() {
         if (pad != null) return;
         if (toast != null) toast.cancel();
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         pad = new PadView(this);
         root.addView(pad);
         panel.setVisibility(View.GONE);
@@ -79,6 +81,7 @@ public class Main extends Activity {
         releaseInput();
         root.removeView(pad);
         pad = null;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         panel.setVisibility(View.VISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         bars();
@@ -111,8 +114,7 @@ public class Main extends Activity {
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (pad != null) {
-            pad.hint("从屏幕底部连续上滑两次返回", 1800);
-            bars();
+            pad.systemBack();
         } else super.onBackPressed();
     }
 
@@ -135,7 +137,7 @@ public class Main extends Activity {
     }
     private boolean inputReady() {
         if (live()) return true;
-        notice(pad == null ? "请先配对或选择已配对设备" : "尚未连接 · 底部上滑两次返回设置");
+        notice(pad == null ? "请先配对或选择已配对设备" : "尚未连接 · 连续侧滑两次返回设置");
         return false;
     }
     void key(int mod, int code) { if (inputReady()) reports.key(mod, code); }
@@ -310,7 +312,7 @@ public class Main extends Activity {
         host = null;
         releaseInput();
         status(message);
-        if (wasConnected && pad != null) notice("连接断开 · 底部上滑两次返回");
+        if (wasConnected && pad != null) notice("连接断开 · 连续侧滑两次返回");
     }
     private void connected(BluetoothDevice d) {
         timer.removeCallbacks(reconnect);

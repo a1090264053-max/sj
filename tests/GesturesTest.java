@@ -101,9 +101,9 @@ public final class GesturesTest implements Gestures.Sink {
     }
 
     void swipe(long start) {
-        event(0, 1, 160, 744, start);
-        event(2, 1, 162, 712, start + 40);
-        event(1, 1, 163, 655, start + 100);
+        event(0, 1, 6, 160, start);
+        event(2, 1, 38, 162, start + 40);
+        event(1, 1, 95, 163, start + 100);
     }
 
     void safeExit() {
@@ -112,22 +112,34 @@ public final class GesturesTest implements Gestures.Sink {
         expect("pulse", "hint");
         swipe(2001);
         expect("pulse", "hint"); // expired
-        event(0, 1, 155, 775, 2300);
-        event(1, 1, 155, 690, 2400); // short flick with no MOVE
+        event(0, 1, 795, 155, 2300);
+        event(1, 1, 710, 155, 2400); // short flick with no MOVE
         expect("pulse", "exit");
         swipe(3000);
         pad.cancel();
         swipe(3500);
         expect("pulse", "hint", "pulse", "hint");
-        event(0, 1, 150, 780, 3700);
-        event(1, 1, 150, 768, 3800); // insufficient distance
+        event(0, 1, 5, 150, 3700);
+        event(1, 1, 17, 150, 3800); // insufficient distance
         swipe(4000);
         expect("pulse", "hint");
-        event(0, 1, 150, 730, 4200); // outside bottom zone
-        event(1, 1, 150, 650, 4300);
+        event(0, 1, 150, 790, 4200); // bottom up is normal movement
+        event(1, 1, 150, 710, 4300);
         swipe(4500);
         runTimers();
         expect("mouse 0 0 -80 0", "pulse", "hint");
+        pad.cancel();
+        pad.back(5000);
+        event(0,1,7,200,5200);
+        event(2,1,23,202,5250);
+        event(3,1,33,202,5280);
+        pad.back(5400);
+        expect("pulse","hint","pulse","exit");
+        pad.back(6000);
+        event(0,1,240,125,6200);
+        event(1,1,340,125,6350);
+        pad.back(6450);
+        expect("pulse","hint","mouse 0 100 0 0","pulse","hint");
     }
 
     public static void main(String[] args) {

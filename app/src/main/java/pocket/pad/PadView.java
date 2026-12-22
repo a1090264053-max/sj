@@ -17,15 +17,15 @@ final class PadView extends FrameLayout implements Gestures.Sink {
         this.main = main;
         density = getResources().getDisplayMetrics().density;
         setBackgroundColor(Color.BLACK);
-        setContentDescription("触控板，从底部连续上滑两次返回");
+        setContentDescription("触控板，连续侧滑返回两次退出");
         setMotionEventSplittingEnabled(false);
         gestures = new Gestures(this, main.prefs.getFloat("speed", 2f),
             main.prefs.getBoolean("reverse", false));
 
-        // Leave the whole exit strip available, including under the buttons.
+        // Keep both side edges free for Back.
         LinearLayout buttons = new LinearLayout(main);
         LayoutParams bp = new LayoutParams(-1, dp(62), Gravity.BOTTOM);
-        bp.setMargins(dp(10), 0, dp(10), dp(Gestures.EDGE_DP + 4));
+        bp.setMargins(dp(32), 0, dp(32), dp(20));
         for (int i=1; i<=2; i++) {
             int code = i;
             boolean left = code == 1;
@@ -69,6 +69,7 @@ final class PadView extends FrameLayout implements Gestures.Sink {
         postDelayed(hide, ms);
     }
     private void hideHint() { hint.setVisibility(GONE); }
+    void systemBack() { gestures.back(android.os.SystemClock.uptimeMillis()); }
     void cancelInput() {
         gestures.cancel();
         cancelPendingInputEvents();
@@ -81,7 +82,7 @@ final class PadView extends FrameLayout implements Gestures.Sink {
         float x = 0, y = 0;
         for (int i=0; i<n; i++) { x += e.getX(i); y += e.getY(i); }
         gestures.touch(e.getActionMasked(), n, x/n/density, y/n/density,
-                getHeight()/density, e.getEventTime());
+                getWidth()/density, e.getEventTime());
         return true;
     }
     public void later(Runnable r, int ms) { main.timer.postDelayed(r, ms); }
@@ -89,6 +90,6 @@ final class PadView extends FrameLayout implements Gestures.Sink {
     public void click(int b) { main.click(b); }
     public void key(int mod, int key) { main.key(mod,key); }
     public void pulse() { main.pulse(); }
-    public void exitHint() { hint("再从底部上滑一次返回", Gestures.EXIT_WINDOW_MS); }
+    public void exitHint() { hint("再侧滑返回一次，退出触控板", Gestures.EXIT_WINDOW_MS); }
     public void exit() { main.exitPad(); }
 }

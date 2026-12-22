@@ -175,7 +175,7 @@ final class ControlPanel extends ScrollView {
         start.setMinHeight(dp(62));
         start.setPadding(dp(21),dp(12),dp(21),dp(12));
         add(page,start,16);
-        TextView hint = text("全屏后，从底部连续上滑两次返回",13,SUB,false);
+        TextView hint = text("横屏全屏 · 连续两次侧滑返回即可退出",13,SUB,false);
         hint.setGravity(Gravity.CENTER);
         add(page,hint,9);
     }
@@ -249,7 +249,7 @@ final class ControlPanel extends ScrollView {
             "在手机上点「配对新设备」，再从 iPad 或 Mac 的蓝牙设置中选择手机。配对后可在「已配对设备」里重连。\n\n"
           + "单指移动光标，轻点选择，长按后拖动。双指上下滑动滚屏，双指轻点模拟右键。三指横滑发送应用切换快捷键。\n\n"
           + "左键和右键开关仅影响屏幕按钮。全部关闭时，触控板为纯黑全屏。\n\n"
-          + "从屏幕底部、系统手势条稍上方上滑，松手后在 2 秒内重复一次，即可返回。")
+          + "进入后自动横屏。从左边缘向右滑，出现提示后在 2 秒内再滑一次即可退出触控板。使用返回键时也需连按两次。")
             .setPositiveButton("知道了",null).show();
     }
     private void keyboard() {

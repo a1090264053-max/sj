@@ -14,7 +14,7 @@ final class Gestures {
 
     private static final int DOWN = 0, UP = 1, MOVE = 2, CANCEL = 3, POINTER_DOWN = 5, POINTER_UP = 6;
     private static final int SLOP = 8, HOLD_MS = 450, EXIT_DISTANCE = 56;
-    static final int EDGE_DP = 64, EXIT_WINDOW_MS = 2000;
+    static final int EDGE_DP = 24, EXIT_WINDOW_MS = 2000;
     private enum State { IDLE, TAP, MOVE_POINTER, DRAG, EDGE, SCROLL, SWITCH, DONE }
 
     private final Sink sink;
@@ -22,7 +22,8 @@ final class Gestures {
     private State state = State.IDLE;
     private int fingers, generation;
     private long downTime, exitUntil = -1;
-    private boolean edgeStart, canTap;
+    private int edge;
+    private boolean canTap;
     private float startX, startY, lastX, lastY, remX, remY;
 
     Gestures(Sink sink, float speed, boolean reverse) {
@@ -44,17 +45,18 @@ final class Gestures {
     }
 
     // n and the centroid include the departing finger on POINTER_UP.
-    void touch(int action, int n, float x, float y, float height, long timeMs) {
+    void touch(int action, int n, float x, float y, float width, long timeMs) {
         if (action == CANCEL) {
-            cancel();
+            // Android takes over the edge stream before dispatching Back.
+            finish();
             return;
         }
         if (action == DOWN) {
             finish();
             downTime = timeMs;
             canTap = true;
-            edgeStart = height > 0 && y >= height - EDGE_DP;
-            if (!edgeStart || timeMs > exitUntil) exitUntil = -1;
+            edge = x <= EDGE_DP ? 1 : x >= width - EDGE_DP ? -1 : 0;
+            if (timeMs > exitUntil) exitUntil = -1;
             begin(1, x, y);
             int token = generation;
             sink.later(() -> {
@@ -73,7 +75,7 @@ final class Gestures {
                 return;
             }
             canTap &= state == State.TAP && n == 2;
-            edgeStart = false;
+            edge = 0;
             exitUntil = -1;
             begin(n, x, y);
             return;
@@ -88,13 +90,9 @@ final class Gestures {
             if (action == MOVE) return;
             State result = state;
             finish(); // Ignore trailing fingers until the next fresh DOWN.
-            if (result == State.EDGE && startY - y >= EXIT_DISTANCE
-                    && startY - y > Math.abs(x - startX)) {
-                boolean leave = timeMs <= exitUntil;
-                exitUntil = leave ? -1 : timeMs + EXIT_WINDOW_MS;
-                sink.pulse();
-                if (leave) sink.exit();
-                else sink.exitHint();
+            if (result == State.EDGE && edge * (x - startX) >= EXIT_DISTANCE
+                    && edge * (x - startX) > Math.abs(y - startY)) {
+                back(timeMs);
             } else {
                 exitUntil = -1;
                 if (result == State.TAP && canTap && timeMs - downTime < HOLD_MS) {
@@ -103,6 +101,16 @@ final class Gestures {
                 }
             }
         }
+    }
+
+    // Share a single confirmation window between system Back and raw edge gestures.
+    void back(long timeMs) {
+        finish();
+        boolean leave = timeMs <= exitUntil;
+        exitUntil = leave ? -1 : timeMs + EXIT_WINDOW_MS;
+        sink.pulse();
+        if (leave) sink.exit();
+        else sink.exitHint();
     }
 
     private void begin(int count, float x, float y) {
@@ -121,11 +129,12 @@ final class Gestures {
                 lastY = y;
                 return;
             }
-            // Reserve upward strokes before emitting any HID movement.
-            if (edgeStart && -dy > Math.abs(dx)) state = State.EDGE;
+            // Handle inward edge swipes when immersive mode delivers them to the app.
+            if (edge * dx > Math.abs(dy)) state = State.EDGE;
             else if (fingers == 1) state = State.MOVE_POINTER;
             else if (fingers == 2) state = State.SCROLL;
             else state = State.SWITCH;
+            if (state != State.EDGE) exitUntil = -1;
             lastX = startX;
             lastY = startY;
         }
