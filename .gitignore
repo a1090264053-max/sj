@@ -1,0 +1,9 @@
+*.p12
+*.jks
+*.keystore
+*.idsig
+/*.apk
+/classes/
+/dex/
+/android-*/
+/ecj.jar
